@@ -20,6 +20,23 @@ aside{padding:18px;background:#ffffff0e;border-radius:24px;justify-content:flex-
 .demo video{width:min(36%,265px);border-radius:14px;aspect-ratio:9/16;background:#092426;flex:none}
 .demo div{max-width:365px}.demo h2{line-height:1.15;font-size:clamp(1.5rem,3vw,2.2rem);margin-bottom:12px}.demo a,aside a{margin:18px 0 6px}
 @media(max-width:620px){.demo{padding:16px 10px;gap:16px;flex-direction:column;margin:24px 0}.demo video{width:min(65%,240px)}.demo div{text-align:center}.demo p{font-size:1rem}.demo small{margin-bottom:7px}}
+#challenge[hidden]{display:none}
+#challenge{display:grid;grid-template-columns:1fr 1fr;gap:14px 5%;padding:24px 5%;background:linear-gradient(135deg,#214c48,#153342)}
+#challenge .prompt{align-self:end}
+#challenge a{justify-self:start;align-self:start;margin:0 0 6px}
+#feedback{color:#ffd579;margin:14px 0;min-height:3em;font-weight:650}
+#challenge button{cursor:pointer;touch-action:manipulation}
+#challenge button:focus-visible{outline:3px solid white;outline-offset:2px}
+.prompt button{background:none;border:1px solid #9ce8d588;color:#bff5dc;font:inherit;border-radius:20px;padding:7px 14px}
+#challenge #board{grid-area:1/2/3/3;align-self:center;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#061f2b;border:2px solid #78c4be;border-radius:18px;padding:8px;width:100%;max-width:360px;justify-self:center;box-sizing:border-box}
+#board>*{aspect-ratio:1;min-width:0;border-radius:18%;padding:0;border:0;box-shadow:inset 0 -4px #0003,inset 0 3px #fff3}
+#board .r{background:#ec786a}#board .b{background:#68b5ef}#board .g{background:#60c794}#board .k{background:#b28bea}
+#board .empty{background:#284753;box-shadow:inset 0 0 0 1px #709caa66}
+#board .hinted{outline:2px solid #ffe997}
+#board .placed{background:#ffca52}
+#board .hit{background:#ffdf77;box-shadow:0 0 10px #ffc235;opacity:.14;transition:opacity .38s .52s}
+@media(max-width:720px){#challenge{grid-template-columns:100%;padding:18px 10px;text-align:center}#challenge .prompt{justify-self:center}#challenge #board{grid-area:auto}#challenge a{justify-self:center}#feedback{font-size:15px;margin:7px 0;min-height:3em}}
+@media(prefers-reduced-motion:reduce){#board .hit{transition:none}}
 </style>
 </head>
 <body>
@@ -28,6 +45,61 @@ aside{padding:18px;background:#ffffff0e;border-radius:24px;justify-content:flex-
 <div><small>8×8 block puzzle · iPhone &amp; iPad</small><h1>Bloxora<span>Animal Partners</span></h1></div>
 <a href="https://apps.apple.com/app/bloxora-animal-partners/id6817416389?pt=127431381&amp;ct=DevSite&amp;mt=8">Download free on the App Store</a>
 </header>
+<article class="demo" id="challenge" hidden>
+<div class="prompt"><small>Playable puzzle · One move</small>
+<h2>One block. Two lines.</h2>
+<p>Tap an empty square to complete a row and a column at the same time.</p>
+<p id="feedback" role="status">You have one gold block.</p>
+<button id="hint" type="button">Show a hint</button>
+<button id="reset" type="button">Reset</button>
+</div>
+<div id="board" role="group" aria-label="Eight by eight puzzle"></div>
+<a href="https://apps.apple.com/app/bloxora-animal-partners/id6817416389?pt=127431381&amp;ct=Web-Cross108&amp;mt=8">Play Bloxora free on iOS</a>
+</article>
+<script>
+(() => {
+ const rows=['.rr.g..b','gg.bbbrr','.g..g.bb','rrbb.ggk','kg..b.kk','k.r.b...','.rr.k.gg','.b..k.g.'];
+ const root=document.querySelector('#challenge'), board=root.querySelector('#board');
+ const feedback=root.querySelector('#feedback');
+ const cells=rows.join('').split('').map((color,i)=>{
+   const tile=document.createElement(color==='.'?'button':'span');
+   tile.className=color==='.'?'empty':color;
+   if(color==='.') {
+     tile.type='button';
+     tile.setAttribute('aria-label','Row '+(Math.floor(i/8)+1)+', column '+(i%8+1));
+   }
+   board.append(tile);
+   return tile;
+ });
+ let won=false;
+ function reset(){
+   won=false;
+   for(const tile of cells) tile.classList.remove('hit','placed','hinted');
+   feedback.textContent='You have one gold block.';
+ }
+ root.querySelector('#reset').onclick=reset;
+ root.querySelector('#hint').onclick=()=>{
+   reset();
+   feedback.textContent='Try the fourth row. Look up and down before you place.';
+   cells.slice(24,32).forEach(tile=>tile.classList.add('hinted'));
+ };
+ board.onclick=e=>{
+   if(won || e.target.tagName!=='BUTTON') return;
+   reset();
+   const i=cells.indexOf(e.target), r=Math.floor(i/8), c=i%8;
+   const across=rows[r].split('.').length===2;
+   const down=rows.filter(row=>row[c]==='.').length===1;
+   e.target.classList.add('placed');
+   won=across && down;
+   cells.forEach((tile,j)=>{
+     if((across && Math.floor(j/8)===r)||(down && j%8===c)) tile.classList.add('hit');
+   });
+   feedback.textContent=won?'Full Match! Two lines cleared with one block.':across||down?'One line. Try a different gap to clear both.':'No lines yet. Tap another gap to retry.';
+ };
+ root.hidden=false;
+})();
+</script>
+
 <article id="combo" class="demo">
 <video controls muted playsinline preload="none" poster="combo108.jpg" src="combo108.mp4" aria-label="Four consecutive clears in Bloxora" aria-describedby="streak"></video>
 <div><small>Gameplay · 5.5 seconds</small><h2>Four moves. Four clears.</h2>
